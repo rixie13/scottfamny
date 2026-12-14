@@ -386,7 +386,7 @@ https://..."></textarea>
 
 <script>
 /* =====================================================================
-   ХРАНИЛИЩЕ: ваш Google Apps Script (данные лежат в Google Таблице).
+   ХРАНИЛИЩЕ: Google Apps Script (данные лежат в Google Таблице, ячейка A1)
    ===================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxoir3X739_K1b_ZK8OeK1JsqbbYmNULk7GE-tQ3Ubf92uPdIadFPySj08p_unercjS/exec';
 
@@ -419,6 +419,8 @@ function loadLocal(){
 }
 function loadDB(){ return dbCache; }
 
+/* Отправка в скрипт: no-cors (запрос доходит всегда), затем контрольное
+   чтение таблицы — пилюля честно показывает, дошли данные или нет */
 let saveQueue = Promise.resolve();
 function saveDB(db){
   dbCache = db;
@@ -427,11 +429,13 @@ function saveDB(db){
   saveQueue = saveQueue.then(() =>
     fetch(API_URL, {
       method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action:'sync', data: snapshot })
     })
-  ).then(r => {
-    if (!r.ok) throw new Error('bad status ' + r.status);
-    setCloudPill('облако: синхронизировано', false);
+  ).then(() => {
+    setCloudPill('облако: отправляю...', false);
+    setTimeout(() => pullRemote(false), 3000);
   }).catch(err => {
     console.error('Не удалось отправить данные в облако:', err);
     setCloudPill('облако: не удалось отправить изменения (данные сохранены локально)', true);
